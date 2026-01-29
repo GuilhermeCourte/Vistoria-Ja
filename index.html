@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vistoria Já</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23e3342f%22 stroke-width=%222%22><rect x=%223%22 y=%223%22 width=%2218%22 height=%2218%22 rx=%222%22 ry=%222%22></rect><circle cx=%228.5%22 cy=%228.5%22 r=%221.5%22></circle><polyline points=%2221 15 16 10 5 21%22></polyline></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e3342f;
+            /* ilovepdf red-ish vibe, but customized */
+            --primary-hover: #cc1f1a;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar */
+        nav {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 3rem 1rem;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Hero / Upload State */
+        .upload-section {
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section.hidden {
+            display: none;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 3rem;
+        }
+
+        /* Drop Zone */
+        .drop-zone {
+            background: var(--surface);
+            border: 2px dashed rgb(203, 213, 225);
+            border-radius: 20px;
+            padding: 4rem 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--primary);
+            background: #fff5f5;
+            transform: scale(1.01);
+        }
+
+        .drop-zone-content {
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .upload-btn {
+            background: var(--primary);
+            color: white;
+            padding: 1rem 3rem;
+            border-radius: 12px;
+            font-size: 1.25rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-shadow: 0 4px 6px rgba(227, 52, 47, 0.2);
+        }
+
+        .upload-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        /* Gallery / Result State */
+        .gallery-section {
+            width: 100%;
+            display: none;
+            /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .gallery-section.active {
+            display: flex;
+        }
+
+        .toolbar {
+            position: sticky;
+            top: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 1rem;
+            border-radius: 50px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .tool-btn {
+            background: transparent;
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 25px;
+            font-weight: 600;
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .tool-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .tool-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tool-btn.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        /* The Grid - Reused Logic */
+        .paper {
+            background: white;
+            width: 100%;
+            max-width: 220mm;
+            /* 220mm for comfortable UI viewing */
+            min-height: auto;
+            /* A4 height removed for content fit */
+            padding: 2mm;
+            /* Minimal padding */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 3rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2px;
+            /* Further reduced from 4px */
+            width: 100%;
+        }
+
+        .gallery-item {
+            position: relative;
+            background: white;
+            aspect-ratio: 1;
+            border-radius: 4px;
+            /* Reduced from 6px */
+            /* Slightly more rounded */
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            user-select: none;
+            /* Prevent selection */
+        }
+
+        .gallery-item:active {
+            cursor: grabbing;
+        }
+
+        .sortable-ghost {
+            opacity: 0.4;
+            background: #e2e8f0;
+        }
+
+        .sortable-drag {
+            cursor: grabbing !important;
+            opacity: 0;
+            /* Hide the item being dragged to see the clone better */
+        }
+
+        /* Swap Highlight */
+        .sortable-swap-highlight {
+            box-shadow: 0 0 0 3px var(--primary) !important;
+            transform: scale(1.02);
+            z-index: 5;
+        }
+
+        /* The item actively being dragged (fallback clone) */
+        .sortable-fallback {
+            cursor: grabbing !important;
+        }
+
+        /* Ensure body also has grabbing cursor during drag to prevent flickering */
+        body.dragging-active * {
+            cursor: grabbing !important;
+            user-select: none !important;
+        }
+
+        .gallery-item img {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            /* object-fit: contain removed to ensure html2canvas compatibility */
+            border-radius: 4px;
+            /* Slight rounding for the image itself */
+            display: block;
+            pointer-events: none;
+            /* Prevent image drag interfering with Sortable */
+        }
+
+        /* Buttons on hover */
+        .btn-container {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: none;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .gallery-item:hover .btn-container {
+            display: flex;
+        }
+
+        .action-btn {
+            background: white;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .action-btn:hover {
+            background: #f8fafc;
+            color: var(--primary);
+            transform: scale(1.05);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Prevent button drag */
+        .btn-container {
+            pointer-events: auto;
+            /* ensure clicks work */
+        }
+
+        /* Hidden Inputs */
+        #file-input {
+            display: none;
+        }
+
+        #add-more-input {
+            display: none;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+            }
+
+            nav,
+            .toolbar,
+            .upload-section {
+                display: none !important;
+            }
+
+            .gallery-section {
+                display: block;
+            }
+
+            .paper {
+                box-shadow: none;
+                margin: 0;
+                padding: 0;
+                max-width: none;
+            }
+
+            .gallery-item .delete-btn {
+                display: none !important;
+            }
+        }
+
+        /* Selection Mode Styles */
+        .selection-mode .gallery-item {
+            cursor: pointer !important;
+            /* Force pointer/cell cursor */
+        }
+
+        .tool-btn.active {
+            background: #e2e8f0;
+            color: var(--primary);
+        }
+
+        .gallery-item.selected {
+            border: 3px solid var(--primary);
+        }
+
+        .gallery-item.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            color: white;
+            background: var(--primary);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+
+        .modal-btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .modal-btn.secondary {
+            background: #e2e8f0;
+            color: var(--text-main);
+        }
+
+        .modal-btn.secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .tool-btn.primary {
+            background: #dc2626;
+            /* Changed to red as requested */
+            color: white;
+            border: none;
+        }
+
+        .tool-btn.primary:hover {
+            background: #b91c1c;
+        }
+
+        .tool-btn.secondary {
+            background: #f3f4f6;
+            color: #374151;
+            border: 1px solid #d1d5db;
+        }
+
+        .tool-btn.secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .modal-btn.danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .modal-btn.danger:hover {
+            background: #dc2626;
+        }
+
+        /* Download Hint */
+        #download-hint {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #0f172a;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            transform: translateX(150%);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+        }
+
+        #download-hint.active {
+            transform: translateX(0);
+        }
+
+        .bounce-arrow {
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-5px);
+            }
+        }
+
+        /* Paper Title */
+        .paper-title {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-align: center;
+            margin-bottom: 1.5rem;
+            outline: none;
+            padding: 1.5rem 1rem 1rem 1rem;
+            /* Specific padding: Top is larger */
+            resize: none;
+            overflow: hidden;
+            height: auto;
+            min-height: 4rem;
+            line-height: 1.5;
+            /* Standard readable height */
+            box-sizing: border-box;
+            /* Critical for correct size calculation */
+        }
+
+        .paper-title::placeholder {
+            color: #cbd5e1;
+            font-weight: 400;
+        }
+
+        .paper-title:hover,
+        .paper-title:focus {
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        /* Mobile Responsiveness */
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            /* User requested to keep grid same as PC (4 columns) */
+            /* .gallery-grid { grid-template-columns: repeat(2, 1fr); }  <-- REMOVED */
+
+            .gallery-grid {
+                gap: 2px;
+                /* Keep tight gap */
+            }
+
+            main {
+                padding: 1rem 0.5rem;
+            }
+
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            .subtitle {
+                font-size: 1rem;
+                margin-bottom: 2rem;
+            }
+
+            /* Improve toolbar: Wrap items instead of scroll */
+            .toolbar {
+                width: 100%;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 0.5rem;
+                padding: 0.75rem;
+                height: auto;
+                border-radius: 20px;
+            }
+
+            .tool-btn {
+                padding: 0.5rem 1rem;
+                flex: 1 1 auto;
+                /* Grow to fill space */
+                justify-content: center;
+                font-size: 0.9rem;
+            }
+
+
+
+            /* Make buttons slightly larger for touch when they DO appear */
+            .action-btn {
+                width: 36px;
+                height: 36px;
+            }
+
+            .paper {
+                padding: 1mm;
+                /* Minimal padding */
+                box-shadow: none;
+                margin-bottom: 1rem;
+                max-width: 100%;
+            }
+
+            .paper-title {
+                font-size: 1.5rem;
+                text-align: center;
+            }
+
+            /* Improve drop zone for touch */
+            .drop-zone {
+                padding: 2rem 1rem;
+            }
+
+            .upload-btn {
+                width: 100%;
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <a href="#" class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            Vistoria Já
+        </a>
+    </nav>
+
+    <main>
+        <!-- State 1: Upload -->
+        <section id="upload-section" class="upload-section">
+            <h1>Vistoria Já</h1>
+            <p class="subtitle">Selecione imagens para criar sua colagem organizada.<br>Arraste e solte ou clique para
+                selecionar.</p>
+
+            <div class="drop-zone" id="drop-zone">
+                <div class="drop-zone-content">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#e3342f" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <button class="upload-btn">Selecionar Imagens</button>
+                    <p style="color: #94a3b8; font-size: 0.9rem;">ou solte os arquivos aqui</p>
+                </div>
+            </div>
+            <input type="file" id="file-input" multiple accept="image/*">
+        </section>
+
+        <!-- State 2: Gallery / Collage -->
+        <section id="gallery-section" class="gallery-section">
+            <div class="toolbar">
+                <button class="tool-btn" id="select-mode-btn" onclick="toggleSelectionMode()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 11 12 14 22 4"></polyline>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                    Selecionar
+                </button>
+                <button class="tool-btn" id="select-all-btn" onclick="toggleSelectAll()" style="display: none;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path
+                            d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3">
+                        </path>
+                    </svg>
+                    Selecionar Tudo
+                </button>
+
+                <button class="tool-btn" id="batch-delete-btn" onclick="confirmBatchDelete()"
+                    style="display: none; color: #dc2626;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    Apagar (<span id="selected-count">0</span>)
+                </button>
+                <button class="tool-btn" onclick="addMorePhotos()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Adicionar Mais
+                </button>
+                <button class="tool-btn" onclick="resetGallery()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    Limpar
+                </button>
+                <button class="tool-btn primary" onclick="downloadPNG()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    Baixar
+                </button>
+            </div>
+
+            <div class="paper">
+                <textarea class="paper-title" rows="1" placeholder="Digite um título aqui (opcional)"></textarea>
+                <div id="gallery-grid" class="gallery-grid">
+                    <!-- Images go here -->
+                </div>
+            </div>
+            <input type="file" id="add-more-input" multiple accept="image/*">
+        </section>
+
+        <!-- Delete Confirmation Modal -->
+        <div id="delete-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div
+                    style="width: 60px; height: 60px; background: #fee2e2; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem auto;">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2">
+                        <path d="M3 6h18"></path>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                </div>
+                <h3 id="modal-title" style="margin-bottom: 0.5rem; font-size: 1.5rem;">Remover Imagem</h3>
+                <p id="modal-desc" style="color: var(--text-muted);">Tem certeza que deseja remover esta imagem?</p>
+                <div class="modal-actions">
+                    <button id="cancel-delete" class="modal-btn secondary">Cancelar</button>
+                    <button id="confirm-delete" class="modal-btn danger">Remover</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Success Modal -->
+        <div id="success-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div
+                    style="width: 60px; height: 60px; background: #dcfce7; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem auto;">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+                <h3 id="success-title">Download Concluído!</h3>
+                <p id="success-desc">Sua colagem foi salva com sucesso.</p>
+                <div class="btn-group">
+                    <button class="tool-btn secondary" id="continue-editing-btn">Continuar Editando</button>
+                    <button class="tool-btn primary" id="reset-after-download">Criar Nova Colagem</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Download Hint Overlay -->
+        <div id="download-hint">
+            <span>Download iniciado!</span>
+            <svg class="bounce-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22c55e"
+                stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+        </div>
+    </main>
+
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const uploadSection = document.getElementById('upload-section');
+        const gallerySection = document.getElementById('gallery-section');
+        const galleryGrid = document.getElementById('gallery-grid');
+        const paper = document.querySelector('.paper');
+        const addMoreInput = document.getElementById('add-more-input');
+
+        // Modal elements
+        const deleteModal = document.getElementById('delete-modal');
+        const confirmDeleteBtn = document.getElementById('confirm-delete');
+        const cancelDeleteBtn = document.getElementById('cancel-delete');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        let itemToDelete = null;
+
+        // Selection State
+        let isSelectionMode = false;
+        const selectedItems = new Set();
+        let sortableInstance;
+
+        // Modal Logic
+        cancelDeleteBtn.onclick = () => {
+            deleteModal.classList.remove('active');
+            itemToDelete = null;
+        };
+
+        confirmDeleteBtn.onclick = () => {
+            if (itemToDelete === 'batch') {
+                selectedItems.forEach(item => item.remove());
+                selectedItems.clear();
+                updateBatchDeleteBtn();
+            } else if (itemToDelete === 'reset-all') {
+                galleryGrid.innerHTML = '';
+            } else if (itemToDelete) {
+                // If the single item being deleted was selected, remove it from the set
+                if (selectedItems.has(itemToDelete)) {
+                    selectedItems.delete(itemToDelete);
+                    updateBatchDeleteBtn();
+                }
+                itemToDelete.remove();
+            }
+            deleteModal.classList.remove('active');
+            itemToDelete = null;
+
+            // Redirect if grid is empty
+            if (galleryGrid.children.length === 0) {
+                gallerySection.classList.remove('active');
+                uploadSection.classList.remove('hidden');
+                uploadSection.style.display = '';
+                selectedItems.clear();
+                if (isSelectionMode) toggleSelectionMode();
+            }
+        };
+
+        // Close modal on outside click
+        deleteModal.onclick = (e) => {
+            if (e.target === deleteModal) {
+                deleteModal.classList.remove('active');
+                itemToDelete = null;
+            }
+        };
+
+        // Initialize Sortable
+        sortableInstance = new Sortable(galleryGrid, {
+            animation: 150,
+            ghostClass: 'sortable-ghost',
+            dragClass: 'sortable-drag',
+            forceFallback: true,
+            fallbackClass: 'sortable-fallback',
+            swap: true, // Enable Swap
+            swapClass: 'sortable-swap-highlight', // Class for the target item
+            onStart: function () {
+                document.body.classList.add('dragging-active');
+            },
+            onEnd: function () {
+                document.body.classList.remove('dragging-active');
+            }
+        });
+
+        // Main Input Handlers
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', handleFiles);
+        addMoreInput.addEventListener('change', handleFiles);
+
+        // Drag & Drop
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                processFiles(e.dataTransfer.files);
+            }
+        });
+
+        function handleFiles(e) {
+            processFiles(e.target.files);
+            // Reset input values to allow processing same files again if cleared
+            e.target.value = '';
+        }
+
+        function processFiles(files) {
+            if (files.length === 0) return;
+
+            // Switch UI if first time
+            if (uploadSection.style.display !== 'none') {
+                uploadSection.style.display = 'none'; // hide explicitly
+                uploadSection.classList.add('hidden'); // class handling
+                gallerySection.classList.add('active');
+            }
+
+            Array.from(files).forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    addImageToGrid(e.target.result);
+                }
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function addImageToGrid(src) {
+            const div = document.createElement('div');
+            div.className = 'gallery-item';
+            div.setAttribute('data-rotation', '0'); // Track rotation
+
+            // Click handler for selection
+            div.onclick = () => {
+                if (isSelectionMode) {
+                    if (selectedItems.has(div)) {
+                        selectedItems.delete(div);
+                        div.classList.remove('selected');
+                    } else {
+                        selectedItems.add(div);
+                        div.classList.add('selected');
+                    }
+                    updateBatchDeleteBtn();
+                }
+            };
+
+            const img = document.createElement('img');
+            img.src = src;
+            // Ensure transitions for smooth rotation
+            img.style.transition = 'transform 0.3s ease';
+
+            const btnContainer = document.createElement('div');
+            btnContainer.className = 'btn-container';
+
+            // Rotate Button
+            const rotateBtn = document.createElement('button');
+            rotateBtn.className = 'action-btn';
+            // Flaticon-style solid/bold icon
+            rotateBtn.innerHTML = `
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                    <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+                </svg>
+            `;
+            rotateBtn.title = "Girar";
+            rotateBtn.onclick = (e) => {
+                e.stopPropagation(); // Check if we should block in selection mode
+                if (isSelectionMode) return; // Optional: disable rotate in select mode
+
+                let currentRotation = parseInt(div.getAttribute('data-rotation')) || 0;
+                currentRotation = currentRotation + 90; // Continuous rotation
+                div.setAttribute('data-rotation', currentRotation);
+                img.style.transform = `rotate(${currentRotation}deg)`;
+            };
+
+            // Delete Button
+            const delBtn = document.createElement('button');
+            delBtn.className = 'action-btn';
+            delBtn.innerHTML = `
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            `;
+            delBtn.title = "Remover";
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                // Display modal even in select mode
+
+                itemToDelete = div;
+                modalTitle.textContent = "Remover Imagem";
+                modalDesc.textContent = "Tem certeza que deseja remover esta imagem?";
+                deleteModal.classList.add('active');
+            };
+
+            btnContainer.appendChild(rotateBtn);
+            btnContainer.appendChild(delBtn);
+
+            div.appendChild(img);
+            div.appendChild(btnContainer);
+            galleryGrid.appendChild(div);
+        }
+
+        function toggleSelectionMode() {
+            isSelectionMode = !isSelectionMode;
+            const btn = document.getElementById('select-mode-btn');
+            const batchBtn = document.getElementById('batch-delete-btn');
+            const selectAllBtn = document.getElementById('select-all-btn');
+
+            if (isSelectionMode) {
+                btn.classList.add('active');
+                batchBtn.style.display = 'flex';
+                selectAllBtn.style.display = 'flex';
+                // Disable sorting to avoid conflicts
+                sortableInstance.option('disabled', true);
+                document.body.classList.add('selection-mode');
+            } else {
+                btn.classList.remove('active');
+                batchBtn.style.display = 'none';
+                selectAllBtn.style.display = 'none';
+                // Clear selection
+                selectedItems.forEach(div => div.classList.remove('selected'));
+                selectedItems.clear();
+                updateBatchDeleteBtn();
+                // Enable sorting
+                sortableInstance.option('disabled', false);
+                document.body.classList.remove('selection-mode');
+            }
+        }
+
+        function toggleSelectAll() {
+            const items = document.querySelectorAll('.gallery-item');
+            const allSelected = items.length === selectedItems.size && items.length > 0;
+
+            if (allSelected) {
+                // Deselect all
+                items.forEach(div => {
+                    selectedItems.delete(div);
+                    div.classList.remove('selected');
+                });
+            } else {
+                // Select all
+                items.forEach(div => {
+                    selectedItems.add(div);
+                    div.classList.add('selected');
+                });
+            }
+            updateBatchDeleteBtn();
+        }
+
+        function updateBatchDeleteBtn() {
+            const countSpan = document.getElementById('selected-count');
+            countSpan.textContent = selectedItems.size;
+        }
+
+        function confirmBatchDelete() {
+            if (selectedItems.size === 0) return;
+
+            itemToDelete = 'batch';
+            modalTitle.textContent = "Apagar Selecionados";
+            modalDesc.textContent = `Tem certeza que deseja remover ${selectedItems.size} imagens?`;
+            deleteModal.classList.add('active');
+        }
+
+        function addMorePhotos() {
+            addMoreInput.click();
+        }
+
+        function resetGallery() {
+            itemToDelete = 'reset-all';
+            modalTitle.textContent = "Limpar Galeria";
+            modalDesc.textContent = "Tem certeza que deseja limpar todas as fotos?";
+            deleteModal.classList.add('active');
+        }
+
+        async function downloadPNG() {
+            // Visualize processing state
+            const btn = document.querySelector('.tool-btn.primary');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = 'Baixando...';
+
+            const titleInput = document.querySelector('.paper-title');
+
+            try {
+                // Wait for images to be fully ready
+                await new Promise(r => setTimeout(r, 100));
+
+                const canvas = await html2canvas(paper, {
+                    scale: 4, // 4x scale so 220mm width becomes massive export
+                    useCORS: true,
+                    backgroundColor: '#ffffff', // Ensure white background
+                    onclone: (clonedDoc) => {
+                        // Hide buttons in the clone
+                        const cloneBtns = clonedDoc.querySelectorAll('.btn-container');
+                        cloneBtns.forEach(b => b.style.display = 'none');
+
+                        // Handle title in the clone
+                        const cloneTitleInput = clonedDoc.querySelector('.paper-title');
+
+                        if (cloneTitleInput) {
+                            const trimmedTitle = titleInput.value.trim();
+
+                            if (!trimmedTitle) {
+                                cloneTitleInput.style.display = 'none';
+                            } else {
+                                // REPLACEMENT STRATEGY: 
+                                // Swap textarea for a DIV to guarantee full text rendering without clipping.
+                                const divTitle = clonedDoc.createElement('div');
+
+                                // Copy critical styles
+                                const styles = getComputedStyle(titleInput);
+                                divTitle.style.font = styles.font;
+                                divTitle.style.fontFamily = styles.fontFamily;
+                                divTitle.style.fontSize = styles.fontSize;
+                                divTitle.style.fontWeight = styles.fontWeight;
+                                divTitle.style.textAlign = styles.textAlign;
+                                divTitle.style.color = styles.color;
+                                divTitle.style.marginBottom = styles.marginBottom;
+                                divTitle.style.padding = styles.padding;
+                                divTitle.style.lineHeight = styles.lineHeight;
+                                divTitle.style.boxSizing = styles.boxSizing;
+                                divTitle.style.width = styles.width;
+
+                                // Ensure standard block rendering
+                                divTitle.style.minHeight = styles.minHeight;
+                                divTitle.style.height = 'auto'; // Let it grow naturally
+                                divTitle.style.whiteSpace = 'pre-wrap'; // Preserve line breaks
+                                divTitle.style.overflow = 'visible';
+                                divTitle.style.border = 'none';
+                                divTitle.style.outline = 'none';
+                                divTitle.style.background = 'transparent';
+
+                                divTitle.textContent = trimmedTitle;
+
+                                // Replace in DOM
+                                cloneTitleInput.parentNode.replaceChild(divTitle, cloneTitleInput);
+                            }
+                        }
+                    }
+                });
+
+                // Download
+                const link = document.createElement('a');
+                link.download = 'collage-' + Date.now() + '.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                // Show visual feedback
+                const hint = document.getElementById('download-hint');
+                hint.classList.add('active');
+
+                // Show success modal after short delay
+                setTimeout(() => {
+                    const successModal = document.getElementById('success-modal');
+                    successModal.classList.add('active');
+                    hint.classList.remove('active'); // Hide hint
+                }, 1000);
+
+            } catch (err) {
+                console.error("Erro:", err);
+                alert("Erro ao baixar imagem. Verifique o console.");
+            } finally {
+                // Restore state
+                btn.innerHTML = originalText;
+            }
+        }
+
+        // Handle Success Modal Reset
+        const successModal = document.getElementById('success-modal');
+        const resetAfterDownloadBtn = document.getElementById('reset-after-download');
+        const continueEditingBtn = document.getElementById('continue-editing-btn');
+
+        continueEditingBtn.onclick = () => {
+            successModal.classList.remove('active');
+        };
+
+        resetAfterDownloadBtn.onclick = () => {
+            galleryGrid.innerHTML = '';
+            const titleInput = document.querySelector('.paper-title');
+            titleInput.value = ''; // Clear title
+            gallerySection.classList.remove('active');
+            uploadSection.classList.remove('hidden');
+            uploadSection.style.display = '';
+            selectedItems.clear();
+            if (typeof isSelectionMode !== 'undefined' && isSelectionMode) {
+                toggleSelectionMode();
+            }
+            successModal.classList.remove('active');
+        };
+
+        // Auto-resize title
+        const titleInput = document.querySelector('.paper-title');
+        titleInput.addEventListener('input', function () {
+            this.style.height = 'auto';
+            // Add a generous buffer (10px) to prevent ANY cropping of ascenders
+            this.style.height = (this.scrollHeight + 20) + 'px';
+        });
+    </script>
+</body>
+
+</html>
